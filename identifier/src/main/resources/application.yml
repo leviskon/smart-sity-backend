@@ -1,0 +1,141 @@
+#default config value
+appsettings:
+  server:
+    port: 17025
+    additional-https-port: 17026
+  ssl:
+    key-store: "${KEY_STORE}"
+    key-store-password: "${KEY_STORE_PASSWORD}"
+    key-alias: "${KEY_ALIAS}"
+    key-store-type: "${KEY_STORE_TYPE}"
+  postgres:
+    url: "jdbc:postgresql://${IP_ADDRESS_DB}/smart_identifier"
+    username: "${DB_USERNAME}"
+    password: "${SECRET_PASSWORD_DB}"
+  grpc:
+    port: 6703
+    file-storage-host: localhost
+    file-storage-port: 6704
+    executor-host: localhost
+    executor-port: 6702
+mobile:
+  service-name: identifier
+  swagger-enable: true
+  url_path_prefix: "identifier"
+  show-debug-messages: false
+  jwt:
+    token-sign-key: "5xWrl9TJ7B6O7hLPhyGsLR0jUuablwjt"
+    token-exp-seconds: 600000
+    refresh-exp-days: 365
+
+#http *********************
+server:
+  port: ${appsettings.server.port}
+
+#grpc *******************
+grpc:
+  enableReflection: true
+  port: "${appsettings.grpc.port}"
+  file-storage-host: "${appsettings.grpc.file-storage-host}"
+  file-storage-port: "${appsettings.grpc.file-storage-port}"
+  order-executor-host: "${appsettings.grpc.executor-host}"
+  order-executor-port: "${appsettings.grpc.executor-port}"
+  worker-pool:
+    is-enabled:  false
+    min-threads: 4
+    max-threads: 4
+    queue-size:  200
+
+#db *******************
+spring:
+  datasource:
+    url: ${appsettings.postgres.url}
+    username: ${appsettings.postgres.username}
+    password: ${appsettings.postgres.password}
+    driver-class-name: "org.postgresql.Driver"
+  jpa:
+    show-sql: false
+    hibernate.ddl-auto: "none"
+    properties:
+      hibernate:
+        jdbc.lob.non_contextual_creation: true
+        dialect: "org.hibernate.dialect.PostgreSQLDialect"
+    hibernate:
+      naming:
+        implicit-strategy: "org.hibernate.boot.model.naming.ImplicitNamingStrategyLegacyHbmImpl"
+        physical-strategy: "org.springframework.boot.orm.jpa.hibernate.SpringPhysicalNamingStrategy"
+  main:
+    banner-mode: "off"
+    allow-bean-definition-overriding: true
+  mvc:
+    pathmatch:
+      matching-strategy: ANT_PATH_MATCHER
+  sleuth:
+    sampler:
+      probability: 1.0
+  liquibase:
+    change-log: classpath:/db/db.changelog-master.xml
+    enabled: true
+
+  ## MULTIPART (MultipartProperties)
+  servlet:
+    multipart:
+      # Enable multipart uploads
+      enabled: true
+      # Threshold after which files are written to disk.
+      file-size-threshold: 2KB
+      # Max file size.
+      max-file-size: 100MB
+      # Max Request Size
+      max-request-size: 110MB
+
+#monitoring *******************
+logging:
+  config: classpath:log/log4j2-local.yml
+  level:
+    org.hibernate.SQL: info
+    org.hibernate.type.descriptor.sql: info
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ["health", "alive-endpoint", "wakeup-endpoint", "prometheus"]
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+
+#mail ********************
+mail:
+  host: smtp.gmail.com
+  port: 465
+  email: "${SECRET_EMAIL}"
+  password: "${SECRET_PASSWORD}"
+
+#sms ********************
+sms:
+  host: https://ssl.bs00.ru
+  email: ${SECRET_EMAIL}
+  password: ${SECRET_PASSWORD}
+  sender: "SMART"
+
+
+---
+spring:
+  profiles: prod
+
+appsettings:
+  server:
+    port: 8192
+  postgres:
+    url: "jdbc:postgresql://${IP_ADDRESS_DB}/smart_identifier_prod"
+    username: "${DB_USERNAME}"
+    password: "${SECRET_PASSWORD_DB}"
+  grpc:
+    port: 6712
+    file-storage-host: localhost
+    file-storage-port: 6712

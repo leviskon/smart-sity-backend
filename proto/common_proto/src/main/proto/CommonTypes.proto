@@ -1,0 +1,181 @@
+syntax = "proto3";
+
+package proto.common.types;
+
+option java_multiple_files = true;
+option java_package = "ru.smart.common.grpc.gen";
+
+enum InitState {
+    UNKNOWN = 0;
+    SET = 1;
+    NULL = 2;
+}
+
+message DateTimeMsg {
+    string serializedDateTime = 1;
+}
+
+message TimestampMsg {
+    int64 serializedTimestamp = 1;
+}
+
+message LocalDateTimeMsg {
+    string serializedLocalDateTime = 1;
+}
+
+message LocalTimeMsg {
+    string serializedLocalTime = 1;
+}
+
+message LocalDateMsg {
+    string serializedLocalDate= 1;
+}
+
+message BigDecimalMsg {
+    string serializedBigDecimal = 1;
+}
+
+message OptionalDateTimeMsg {
+    DateTimeMsg sourceDateTime = 1;
+    InitState status = 2;
+}
+
+message OptionalTimestampMsg {
+    TimestampMsg sourceTimestamp = 1;
+    InitState status = 2;
+}
+
+message OptionalLocalDateTimeMsg {
+    LocalDateTimeMsg sourceLocalDateTime = 1;
+    InitState status = 2;
+}
+
+message OptionalLocalDateMsg {
+    LocalDateMsg sourceLocalDate = 1;
+    InitState status = 2;
+}
+
+message OptionalLocalTimeMsg {
+    LocalTimeMsg sourceLocalTime = 1;
+    InitState status = 2;
+}
+
+message OptionalBigDecimalMsg {
+    BigDecimalMsg sourceBigDecimal = 1;
+    InitState status = 2;
+}
+
+message OptionalStringMsg {
+    string sourceString = 1;
+    InitState status = 2;
+}
+
+message OptionalIntMsg {
+    int32 sourceInt = 1;
+    InitState status = 2;
+}
+
+message OptionalLongMsg {
+    int64 sourceLong = 1;
+    InitState status = 2;
+}
+
+message OptionalBooleanMsg {
+    bool sourceBoolean = 1;
+    InitState status = 2;
+}
+
+message OptionalFloatMsg {
+    float sourceFloat = 1;
+    InitState status = 2;
+}
+
+message OptionalDoubleMsg {
+    double sourceDouble = 1;
+    InitState status = 2;
+}
+
+message UuidRequestMsg {
+   string uuid = 1;
+}
+
+message SortModel {
+    int32 count = 1;
+    string field = 2;
+    string type = 3;
+}
+
+message PageRequest {
+    int32 pageSelect = 1;
+    int32 pageSize = 3;
+}
+
+message PageResponse {
+    int32 pageSelected = 1;
+    int32 pageCount = 2;
+    int32 pageSize = 3;
+    int32 totalRowCount = 4;
+}
+
+message Identity {
+    string userUUID = 1;
+    string groupName = 2;
+    AuthContext authContext = 3;
+}
+
+message AuthContext {
+    string subject = 1;
+    string type = 2;
+}
+
+message UserCreateRequestMsg {
+    string userName = 1;
+    string userEmail = 2;
+    string fullName = 3;
+    string password = 4;
+    string groupName = 8;
+}
+
+message UserResponseMsg {
+    string userUUID = 1;
+    string groupName = 2;
+    string fullName = 3;
+    string userName = 4;
+    string userEmail = 5;
+    string userPayload = 6;
+    string comment = 7;
+}
+
+message CompanyResponseMsg {
+    string companyUUID = 1;
+    string companyCode = 2;
+    string companyName = 3;
+    OptionalStringMsg companyNote = 4;
+    OptionalStringMsg companyLogoFileUUID = 5;
+    OptionalStringMsg companyStatus = 6;
+    OptionalStringMsg companyAddress = 7;
+    string companyLegalAddress = 8;
+    OptionalStringMsg companyKindOfActivity = 9;
+    OptionalStringMsg companyFormOfOrganization = 10;
+    OptionalStringMsg companyTaxpayerNumber = 11;
+}
+
+message ContentUUIDMsg {
+    string contentUUID = 1;
+}
+
+message ContextObject {
+    map<string, string> fields = 1;
+}
+
+message ABACPermissionObjectMsg {
+    string name = 1;
+    ContextObject fieldValues = 2;
+}
+
+enum FileUploadStatus {
+    ERROR = 0;
+    PROCESSING = 1;
+    COMPLETED = 3;
+    NOT_FOUND = 4;
+}

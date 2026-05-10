@@ -1,0 +1,90 @@
+syntax = "proto3";
+import "google/protobuf/empty.proto";
+package proto.filestorage;
+
+option java_multiple_files = true;
+option java_package = "ru.smart.filestorage.grpc.gen";
+
+import "CommonTypes.proto";
+
+message FileUploadRequest {
+  string fileUuid = 1;
+  bytes content = 2;
+  string filename = 3;
+  string userUuid = 4;
+  string fileMediaType = 5;
+}
+
+message FileResponse {
+  string uuid = 1;
+  string filename = 2;
+  string filePath = 3;
+  string fileMediaType = 4;
+  bytes content = 5;
+}
+
+message StartUploadProgressRequest {
+  string progressUUID = 1;
+  string clientUUID = 2;
+  string userUuid = 3;
+  int64 totalBytes = 4;
+}
+
+message FilesUploadRequest {
+  FileUploadRequest content = 1;
+  FileUploadRequest cover = 2;
+}
+
+message FilesResponse {
+  string contentUuid = 1;
+  string coverUuid = 2;
+}
+
+message UuidsRequestMsg {
+    repeated proto.common.types.UuidRequestMsg filesUuids = 1;
+}
+
+message FilesUploadStream {
+  string progressUUID = 1;
+  string clientUUID = 2;
+  string userUuid = 3;
+  int64 totalBytes = 4;
+  FileUploadChunk fileChunk = 5;
+}
+
+message FileUploadChunk {
+  string fileUuid = 1;
+  int32 totalChunks = 2;
+  int32 chunkIndex = 3;
+  string filename = 4;
+  string fileMediaType = 5;
+  bytes chunk = 6;
+}
+
+message FileUploadProcessResponse {
+  string progressUUID = 1;
+  proto.common.types.FileUploadStatus status = 2;
+  int32 progress = 3;
+  string message = 4;
+}
+
+service FileService {
+
+  rpc deleteFilesByUUIDs (UuidsRequestMsg) returns (google.protobuf.Empty);
+
+  rpc uploadUserFile (FileUploadRequest) returns (FileResponse);
+  rpc getUserFileByUUID (proto.common.types.UuidRequestMsg) returns (FileResponse);
+  rpc deleteUserFileByUUID (proto.common.types.UuidRequestMsg) returns (google.protobuf.Empty);
+
+  rpc uploadClientFiles (FilesUploadRequest) returns (FilesResponse);
+  rpc getClientFileByUUID (proto.common.types.UuidRequestMsg) returns (FileResponse);
+  rpc deleteClientFilesByUUIDs (UuidsRequestMsg) returns (google.protobuf.Empty);
+
+  rpc uploadFile(FileUploadRequest) returns (FileResponse);
+  rpc updateFile(FileUploadRequest) returns (FileResponse);
+  rpc getFileByUUID (proto.common.types.UuidRequestMsg) returns (FileResponse);
+
+  rpc uploadClientFileStream(stream FilesUploadStream) returns (FileUploadProcessResponse);
+  rpc getFileUploadStatus(proto.common.types.UuidRequestMsg) returns (FileUploadProcessResponse);
+  rpc startUploadProgress(StartUploadProgressRequest) returns (google.protobuf.Empty);
+}

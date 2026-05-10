@@ -1,0 +1,15 @@
+syntax = "proto3";
+import "google/protobuf/empty.proto";
+
+package executor.web.socket;
+
+option java_multiple_files = true;
+option java_package = "ru.smart.executor.web.socket.grpc.gen";
+
+message WsAuthTokenMsg {
+    string token = 1;
+}
+
+service WsAuthService {
+    rpc MakeAuthToken (google.protobuf.Empty) returns (WsAuthTokenMsg);
+}

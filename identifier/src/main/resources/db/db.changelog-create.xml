@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-2.0.xsd">
+
+    <changeSet id="create_db" author="dsavoskin">
+        <sql>
+            CREATE TABLE public.smart_refresh_tokens (
+                token_id bigint NOT NULL,
+                token character varying(512) NOT NULL,
+                user_uuid uuid,
+                is_expired boolean,
+                expired_at timestamp without time zone NOT NULL,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+            ALTER TABLE public.smart_refresh_tokens OWNER TO postgres;
+
+            CREATE SEQUENCE public.smart_refresh_tokens_token_id_seq
+                START WITH 1
+                INCREMENT BY 1
+                NO MINVALUE
+                NO MAXVALUE
+                CACHE 1;
+            ALTER TABLE public.smart_refresh_tokens_token_id_seq OWNER TO postgres;
+            ALTER SEQUENCE public.smart_refresh_tokens_token_id_seq OWNED BY public.smart_refresh_tokens.token_id;
+            ALTER TABLE ONLY public.smart_refresh_tokens ALTER COLUMN token_id SET DEFAULT nextval('public.smart_refresh_tokens_token_id_seq'::regclass);
+            ALTER TABLE ONLY public.smart_refresh_tokens ADD CONSTRAINT pk_smart_refresh_tokens PRIMARY KEY (token_id);
+            CREATE INDEX idx_refresh_token ON public.smart_refresh_tokens USING btree (token);
+
+            CREATE TABLE public.smart_reset_password_tokens (
+                token_id bigint NOT NULL,
+                token character varying(512),
+                user_email character varying(255),
+                user_phone character varying(30),
+                user_sms character varying(5),
+                is_expired boolean,
+                expired_at timestamp without time zone NOT NULL,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+            ALTER TABLE public.smart_reset_password_tokens OWNER TO postgres;
+            CREATE SEQUENCE public.smart_reset_password_tokens_token_id_seq
+                START WITH 1
+                INCREMENT BY 1
+                NO MINVALUE
+                NO MAXVALUE
+                CACHE 1;
+            ALTER TABLE public.smart_reset_password_tokens_token_id_seq OWNER TO postgres;
+            ALTER SEQUENCE public.smart_reset_password_tokens_token_id_seq OWNED BY public.smart_reset_password_tokens.token_id;
+            ALTER TABLE ONLY public.smart_reset_password_tokens ALTER COLUMN token_id SET DEFAULT nextval('public.smart_reset_password_tokens_token_id_seq'::regclass);
+            ALTER TABLE ONLY public.smart_reset_password_tokens ADD CONSTRAINT pk_smart_reset_password_tokens PRIMARY KEY (token_id);
+
+            CREATE TABLE IF NOT EXISTS public.smart_users
+            (
+                user_uuid uuid NOT NULL,
+                user_name character varying(250) NOT NULL,
+                user_phone character varying(30),
+                user_email character varying(255) NOT NULL,
+                password character varying(255) NOT NULL,
+                full_name character varying(255),
+                group_name character varying(255) NOT NULL,
+                user_payload text,
+                client_uuid uuid,
+                user_avatar_uuid uuid,
+                user_blocked boolean NOT NULL,
+                comment_on_change character varying(1024) DEFAULT NULL::character varying,
+                user_deleted boolean NOT NULL,
+                created_by character varying(255),
+                updated_by character varying(255),
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL,
+                CONSTRAINT pk_smart_user PRIMARY KEY (user_uuid),
+                CONSTRAINT smart_user_user_name_key UNIQUE (user_name)
+            );
+            ALTER TABLE IF EXISTS public.smart_users OWNER to postgres;
+            ALTER TABLE ONLY public.smart_refresh_tokens ADD CONSTRAINT fk_user_refresh_token FOREIGN KEY (user_uuid) REFERENCES public.smart_users(user_uuid);
+
+            CREATE TABLE IF NOT EXISTS public.smart_user_log
+            (
+                log_uuid uuid NOT NULL,
+                log_user_uuid character varying(255) COLLATE pg_catalog."default" NOT NULL,
+                log_event_type character varying(255) COLLATE pg_catalog."default" NOT NULL,
+                log_payload text COLLATE pg_catalog."default",
+                log_created timestamp with time zone NOT NULL,
+                CONSTRAINT pk_user_log PRIMARY KEY (log_uuid)
+            );
+
+            CREATE TABLE public.smart_companies
+            (
+                company_uuid uuid                  NOT NULL,
+                company_code character varying(16) NOT NULL,
+                created      timestamp without time zone NOT NULL,
+                created_by   character varying(255)
+            );
+            ALTER TABLE IF EXISTS public.smart_companies OWNER to postgres;
+            ALTER TABLE ONLY public.smart_companies ADD CONSTRAINT pk_smart_companies PRIMARY KEY (company_uuid);
+
+            CREATE TABLE public.smart_company_histories
+            (
+                company_history_uuid         uuid                                 NOT NULL,
+                company_uuid                 uuid                                 NOT NULL,
+                company_name                 character varying(255)               NOT NULL,
+                company_note                 character varying(1024),
+                company_logo_file_uuid       character varying(255),
+                company_status               character varying(64)  DEFAULT 'ACTIVE':: character varying NOT NULL,
+                company_address              character varying(255) DEFAULT null,
+                company_legal_address        character varying(255) DEFAULT null,
+                company_kind_of_activity     character varying(255) DEFAULT null,
+                company_form_of_organization character varying(255) DEFAULT null,
+                company_taxpayer_number      character varying(255) DEFAULT null,
+                company_confirmed            boolean DEFAULT false NOT NULL,
+                deleted                      boolean DEFAULT false NOT NULL,
+                created                      timestamp without time zone NOT NULL,
+                created_by                   character varying(255)
+            );
+            ALTER TABLE IF EXISTS public.smart_company_histories OWNER to postgres;
+            ALTER TABLE ONLY public.smart_company_histories ADD CONSTRAINT pk_smart_company_histories PRIMARY KEY (company_history_uuid);
+            ALTER TABLE ONLY public.smart_company_histories ADD CONSTRAINT fk_company_histories FOREIGN KEY (company_uuid) REFERENCES public.smart_companies(company_uuid);
+
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

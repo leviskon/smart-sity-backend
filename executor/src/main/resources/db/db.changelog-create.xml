@@ -1,0 +1,893 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-2.0.xsd">
+
+    <changeSet id="create_db" author="Savoskin">
+        <sql>
+            CREATE TABLE public.smart_refresh_tokens (
+                 token_id bigint NOT NULL,
+                 token character varying(512) NOT NULL,
+                 user_uuid uuid,
+                 is_expired boolean,
+                 expired_at timestamp without time zone NOT NULL,
+                 created timestamp with time zone NOT NULL,
+                 updated timestamp with time zone NOT NULL
+            );
+            ALTER TABLE public.smart_refresh_tokens OWNER TO postgres;
+
+            CREATE SEQUENCE public.smart_refresh_tokens_token_id_seq
+                START WITH 1
+                INCREMENT BY 1
+                NO MINVALUE
+                NO MAXVALUE
+                CACHE 1;
+
+            ALTER TABLE public.smart_refresh_tokens_token_id_seq OWNER TO postgres;
+
+            ALTER SEQUENCE public.smart_refresh_tokens_token_id_seq OWNED BY public.smart_refresh_tokens.token_id;
+
+            CREATE TABLE public.smart_reset_password_tokens (
+                token_id bigint NOT NULL,
+                token character varying(512),
+                user_email character varying(255),
+                user_phone character varying(30),
+                user_sms character varying(5),
+                is_expired boolean,
+                expired_at timestamp without time zone NOT NULL,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+            ALTER TABLE public.smart_reset_password_tokens OWNER TO postgres;
+            CREATE SEQUENCE public.smart_reset_password_tokens_token_id_seq
+                START WITH 1
+                INCREMENT BY 1
+                NO MINVALUE
+                NO MAXVALUE
+                CACHE 1;
+            ALTER TABLE public.smart_reset_password_tokens_token_id_seq OWNER TO postgres;
+            ALTER SEQUENCE public.smart_reset_password_tokens_token_id_seq OWNED BY public.smart_reset_password_tokens.token_id;
+
+            CREATE TABLE public.smart_user_log (
+                  log_uuid uuid NOT NULL,
+                  log_user_uuid character varying(255) NOT NULL,
+                  log_event_type character varying(255) NOT NULL,
+                  log_payload text,
+                  log_created timestamp with time zone NOT NULL
+            );
+            ALTER TABLE public.smart_user_log OWNER TO postgres;
+
+            CREATE TABLE public.smart_users (
+                 user_uuid uuid NOT NULL,
+                 user_name character varying(30) NOT NULL,
+                 user_phone character varying(30),
+                 user_email character varying(255) NOT NULL,
+                 password character varying(255) NOT NULL,
+                 full_name character varying(255),
+                 group_name character varying(255) NOT NULL,
+                 user_blocked boolean NOT NULL,
+                 comment_on_change character varying(1024) DEFAULT NULL::character varying,
+                 user_deleted boolean NOT NULL,
+                 created_by character varying(255),
+                 updated_by character varying(255),
+                 created timestamp with time zone NOT NULL,
+                 updated timestamp with time zone NOT NULL,
+                 user_payload text
+            );
+            ALTER TABLE public.smart_users OWNER TO postgres;
+
+            ALTER TABLE ONLY public.smart_refresh_tokens ALTER COLUMN token_id SET DEFAULT nextval('public.smart_refresh_tokens_token_id_seq'::regclass);
+
+            ALTER TABLE ONLY public.smart_reset_password_tokens ALTER COLUMN token_id SET DEFAULT nextval('public.smart_reset_password_tokens_token_id_seq'::regclass);
+
+            ALTER TABLE ONLY public.smart_users ADD CONSTRAINT smart_user_user_name_key UNIQUE (user_name);
+            ALTER TABLE ONLY public.smart_refresh_tokens ADD CONSTRAINT pk_smart_refresh_tokens PRIMARY KEY (token_id);
+            ALTER TABLE ONLY public.smart_reset_password_tokens ADD CONSTRAINT pk_smart_reset_password_tokens PRIMARY KEY (token_id);
+            ALTER TABLE ONLY public.smart_users ADD CONSTRAINT pk_smart_user PRIMARY KEY (user_uuid);
+            ALTER TABLE ONLY public.smart_user_log ADD CONSTRAINT pk_user_log PRIMARY KEY (log_uuid);
+
+            CREATE INDEX idx_refresh_token ON public.smart_refresh_tokens USING btree (token);
+
+            ALTER TABLE ONLY public.smart_refresh_tokens ADD CONSTRAINT fk_user_refresh_token FOREIGN KEY (user_uuid) REFERENCES public.smart_users(user_uuid);
+
+            CREATE TABLE public.smart_dashboards (
+                dashboard_uuid uuid NOT NULL CONSTRAINT pk_smart_dashboards PRIMARY KEY,
+                user_uuid uuid NOT NULL,
+                dashboard_code character varying(255),
+                dashboard_name character varying(255),
+                dashboard_type character varying(255),
+                dashboard_payload text,
+                dashboard_deleted boolean NOT NULL,
+                created_by character varying(255),
+                updated_by character varying(255),
+                created timestamp with time zone not null,
+                updated timestamp with time zone not null,
+                CONSTRAINT fk_user_uuid FOREIGN KEY (user_uuid) REFERENCES public.smart_users(user_uuid)
+            );
+
+            CREATE TABLE public.smart_dashboard_content (
+                  dashboard_content_uuid uuid NOT NULL,
+                  dashboard_uuid uuid NOT NULL,
+                  user_uuid uuid NOT NULL,
+                  file_uuid uuid NOT NULL,
+                  dashboard_content_description text,
+                  dashboard_content_type character varying(255),
+                  created timestamp with time zone NOT NULL
+            );
+            ALTER TABLE public.smart_dashboard_content OWNER TO postgres;
+        </sql>
+    </changeSet>
+
+    <changeSet id="smart_currencies" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_currencies (
+                  currency_uuid UUID PRIMARY KEY,
+                  currency_eur NUMERIC(20, 4) NOT NULL,
+                  currency_rub NUMERIC(20, 4) NOT NULL,
+                  currency_kzt NUMERIC(20, 4) NOT NULL,
+                  currency_usd NUMERIC(20, 4) NOT NULL,
+                  created TIMESTAMP WITH TIME ZONE NOT NULL,
+                  updated TIMESTAMP WITH TIME ZONE NOT NULL
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_weather" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_weathers (
+                weather_uuid UUID PRIMARY KEY,
+                weather_date_time INTEGER NOT NULL,
+                weather_date_time_txt VARCHAR(255) NOT NULL,
+                weather_temp NUMERIC(20, 4) NOT NULL,
+                weather_temp_min NUMERIC(20, 4) NOT NULL,
+                weather_temp_max NUMERIC(20, 4) NOT NULL,
+                weather_icon VARCHAR(255) NOT NULL,
+                created TIMESTAMP WITH TIME ZONE NOT NULL,
+                updated TIMESTAMP WITH TIME ZONE NOT NULL
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_dashboard_settings" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_dashboard_settings (
+                  setting_uuid UUID PRIMARY KEY,
+                  dashboard_uuid UUID NOT NULL,
+                  setting_type VARCHAR(255) NOT NULL,
+                  setting_name VARCHAR(255) NOT NULL,
+                  setting_value VARCHAR(255) NOT NULL,
+                  created_by VARCHAR(255),
+                  updated_by VARCHAR(255),
+                  created TIMESTAMP WITH TIME ZONE NOT NULL,
+                  updated TIMESTAMP WITH TIME ZONE NOT NULL,
+                  FOREIGN KEY (dashboard_uuid) REFERENCES smart_dashboards(dashboard_uuid) ON DELETE CASCADE
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_videos" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_videos (
+                 video_uuid UUID PRIMARY KEY,
+                 video_type VARCHAR(255) NOT NULL,
+                 video_fullscreen BOOLEAN NOT NULL,
+                 created_by VARCHAR(255),
+                 updated_by VARCHAR(255),
+                 created TIMESTAMP WITH TIME ZONE NOT NULL,
+                 updated TIMESTAMP WITH TIME ZONE NOT NULL
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_dashboards_videos" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_dashboards_videos (
+                 dashboard_uuid UUID NOT NULL,
+                 video_uuid UUID NOT NULL,
+                 PRIMARY KEY (dashboard_uuid, video_uuid),
+                 FOREIGN KEY (dashboard_uuid) REFERENCES smart_dashboards(dashboard_uuid) ON DELETE CASCADE,
+                 FOREIGN KEY (video_uuid) REFERENCES smart_videos(video_uuid) ON DELETE CASCADE
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_widgets" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_widgets (
+                  widget_uuid UUID PRIMARY KEY,
+                  widget_type VARCHAR(255) NOT NULL,
+                  created_by VARCHAR(255),
+                  updated_by VARCHAR(255),
+                  created TIMESTAMP WITH TIME ZONE NOT NULL,
+                  updated TIMESTAMP WITH TIME ZONE NOT NULL
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_widget_groups" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_widget_groups (
+                 group_uuid UUID PRIMARY KEY,
+                 dashboard_uuid UUID NOT NULL,
+                 group_order INTEGER NOT NULL,
+                 FOREIGN KEY (dashboard_uuid) REFERENCES smart_dashboards(dashboard_uuid) ON DELETE CASCADE
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_widget_groups_widgets" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_widget_groups_widgets (
+                 group_uuid UUID NOT NULL,
+                 widget_uuid UUID NOT NULL,
+                 PRIMARY KEY(group_uuid, widget_uuid),
+                 FOREIGN KEY (group_uuid) REFERENCES smart_widget_groups(group_uuid) ON DELETE CASCADE,
+                 FOREIGN KEY (widget_uuid) REFERENCES smart_widgets(widget_uuid) ON DELETE CASCADE
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="updated_weather_columns" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_weathers
+                RENAME COLUMN weather_date_time TO weather_date_time_unix;
+
+            ALTER TABLE smart_weathers
+                RENAME COLUMN weather_date_time_txt TO weather_date_time;
+
+            ALTER TABLE smart_weathers
+            ALTER COLUMN weather_date_time TYPE TIMESTAMP USING weather_date_time::TIMESTAMP,
+            ALTER COLUMN weather_date_time SET NOT NULL;
+
+            ALTER TABLE smart_weathers
+            ADD COLUMN weather_description VARCHAR(255);
+            UPDATE smart_weathers SET weather_description = 'default';
+            ALTER TABLE smart_weathers ALTER COLUMN weather_description SET NOT NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_dashboard_logs" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE public.smart_dashboard_logs (
+               log_uuid uuid NOT NULL,
+               dashboard_uuid UUID NOT NULL,
+               log_event_type character varying(255) NOT NULL,
+               log_payload text,
+               log_created timestamp with time zone NOT NULL,
+               FOREIGN KEY (dashboard_uuid) REFERENCES smart_dashboards(dashboard_uuid) ON DELETE NO ACTION
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="drop_smart_videos" author="paterfamelias@gmail.com">
+        <dropAllForeignKeyConstraints baseTableName="smart_dashboards_videos"/>
+        <dropTable tableName="smart_videos" />
+        <dropTable tableName="smart_dashboards_videos"/>
+
+        <sql>
+            ALTER TABLE smart_dashboard_content ADD PRIMARY KEY (dashboard_content_uuid);
+
+            ALTER TABLE smart_dashboard_content ADD COLUMN file_type VARCHAR(255);
+            UPDATE smart_dashboard_content SET file_type = 'default';
+            ALTER TABLE smart_dashboard_content ALTER COLUMN file_type SET NOT NULL;
+
+            ALTER TABLE smart_dashboard_content ADD COLUMN view_fullscreen BOOLEAN;
+            UPDATE smart_dashboard_content SET view_fullscreen = false;
+            ALTER TABLE smart_dashboard_content ALTER COLUMN view_fullscreen SET NOT NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_playlist" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_dashboard_content DROP COLUMN dashboard_uuid;
+
+            ALTER TABLE smart_dashboard_content ADD COLUMN playlist_uuid UUID;
+            UPDATE smart_dashboard_content SET playlist_uuid = '00000000-0000-0000-0000-000000000000';
+            ALTER TABLE smart_dashboard_content ALTER COLUMN playlist_uuid SET NOT NULL;
+
+            CREATE TABLE smart_playlists (
+                playlist_uuid UUID NOT NULL,
+                dashboard_uuid UUID NOT NULL,
+                playlist_name VARCHAR(255) NOT NULL,
+                playlist_display_order BOOLEAN NOT NULL,
+                playlist_deleted BOOLEAN NOT NULL,
+                playlist_start_date_time TIMESTAMP WITH TIME ZONE,
+                playlist_end_date_time TIMESTAMP WITH TIME ZONE,
+                created_by VARCHAR(255),
+                updated_by VARCHAR(255),
+                created TIMESTAMP WITH TIME ZONE NOT NULL,
+                updated TIMESTAMP WITH TIME ZONE NOT NULL
+            )
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_playlists_contents" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_dashboard_content DROP COLUMN playlist_uuid;
+            ALTER TABLE smart_playlists ADD PRIMARY KEY (playlist_uuid);
+
+            CREATE TABLE smart_playlists_contents (
+                 playlist_content_uuid UUID NOT NULL,
+                 playlist_uuid UUID NOT NULL,
+                 dashboard_content_uuid UUID NOT NULL,
+                 created_by VARCHAR(255),
+                 created TIMESTAMP WITH TIME ZONE NOT NULL,
+                 PRIMARY KEY (playlist_content_uuid)
+            );
+        </sql>
+    </changeSet>
+    
+    <changeSet id="create_smart_content_groups" author="">
+        <sql>
+            ALTER TABLE smart_dashboard_content ADD COLUMN content_group_uuid UUID;
+
+            CREATE TABLE smart_content_groups (
+                content_group_uuid UUID NOT NULL,
+                content_group_name VARCHAR(255) NOT NULL,
+                content_group_description VARCHAR(4000),
+                created_by VARCHAR(255),
+                created TIMESTAMP WITH TIME ZONE NOT NULL,
+                PRIMARY KEY (content_group_uuid)
+            )
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_content_clients" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_dashboard_content ADD COLUMN content_client_uuid UUID;
+
+            CREATE TABLE smart_content_clients (
+                content_client_uuid UUID NOT NULL,
+                content_client_name VARCHAR(255) NOT NULL,
+                content_client_description VARCHAR(4000),
+                created_by VARCHAR(255),
+                created TIMESTAMP WITH TIME ZONE NOT NULL,
+                PRIMARY KEY (content_client_uuid)
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_date_columns_contents_table" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_playlists DROP COLUMN playlist_start_date_time;
+            ALTER TABLE smart_playlists DROP COLUMN playlist_end_date_time;
+
+            ALTER TABLE smart_dashboard_content ADD COLUMN content_start_date_time TIMESTAMP WITH TIME ZONE;
+            ALTER TABLE smart_dashboard_content ADD COLUMN content_end_date_time TIMESTAMP WITH TIME ZONE;
+        </sql>
+    </changeSet>
+
+    <changeSet id="update_dashboard_content_table" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_dashboard_content DROP COLUMN user_uuid;
+            ALTER TABLE smart_dashboard_content DROP COLUMN dashboard_content_description;
+
+            ALTER TABLE smart_dashboard_content ADD COLUMN dashboard_content_name VARCHAR(255);
+            UPDATE smart_dashboard_content SET dashboard_content_name = 'default';
+            ALTER TABLE smart_dashboard_content ALTER COLUMN dashboard_content_name SET NOT NULL;
+
+            ALTER TABLE smart_dashboard_content ADD COLUMN dashboard_content_category VARCHAR(255);
+            UPDATE smart_dashboard_content SET dashboard_content_category = 'RECLAME';
+            ALTER TABLE smart_dashboard_content ALTER COLUMN dashboard_content_category SET NOT NULL;
+
+            ALTER TABLE smart_dashboard_content ADD COLUMN updated TIMESTAMP WITH TIME ZONE;
+            UPDATE smart_dashboard_content SET updated = NOW();
+            ALTER TABLE smart_dashboard_content ALTER COLUMN updated SET NOT NULL;
+
+            ALTER TABLE smart_dashboard_content ADD COLUMN created_by VARCHAR(255);
+            ALTER TABLE smart_dashboard_content ADD COLUMN updated_by VARCHAR(255);
+
+            UPDATE smart_dashboard_content
+            SET content_client_uuid = '00000000-0000-0000-0000-000000000000'
+            WHERE content_client_uuid IS NULL;
+            ALTER TABLE smart_dashboard_content ALTER COLUMN content_client_uuid SET NOT NULL;
+        </sql>
+    </changeSet>
+    <changeSet id="update_dashboard_content_table_deleted" author="Savoskin">
+        <sql>
+            ALTER TABLE smart_dashboard_content ADD COLUMN dashboard_content_deleted boolean;
+            UPDATE smart_dashboard_content SET dashboard_content_deleted = false;
+            ALTER TABLE smart_dashboard_content ALTER COLUMN dashboard_content_deleted SET NOT NULL;
+        </sql>
+    </changeSet>
+    <changeSet id="update_dashboard_content_table_cover_uuid" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_dashboard_content ADD COLUMN cover_uuid UUID;
+            UPDATE smart_dashboard_content SET cover_uuid = '00000000-0000-0000-0000-000000000000';
+            ALTER TABLE smart_dashboard_content ALTER COLUMN cover_uuid SET NOT NULL;
+        </sql>
+    </changeSet>
+    <changeSet id="add_client_and_group_deleted_column" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_content_clients ADD COLUMN content_client_deleted BOOLEAN;
+            UPDATE smart_content_clients SET content_client_deleted = false;
+            ALTER TABLE smart_content_clients ALTER COLUMN content_client_deleted SET NOT NULL;
+
+            ALTER TABLE smart_content_groups ADD COLUMN content_group_deleted BOOLEAN;
+            UPDATE smart_content_groups SET content_group_deleted = false;
+            ALTER TABLE smart_content_groups ALTER COLUMN content_group_deleted SET NOT NULL;
+        </sql>
+    </changeSet>
+    <changeSet id="change_date_columns_to_with_out_time_zone" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_dashboard_content
+                ADD COLUMN content_start_date_time_no_tz TIMESTAMP WITHOUT TIME ZONE;
+
+            ALTER TABLE smart_dashboard_content
+                ADD COLUMN content_end_date_time_no_tz TIMESTAMP WITHOUT TIME ZONE;
+
+            UPDATE smart_dashboard_content
+            SET content_start_date_time_no_tz = content_start_date_time AT TIME ZONE 'UTC',
+                content_end_date_time_no_tz = content_end_date_time AT TIME ZONE 'UTC';
+
+            ALTER TABLE smart_dashboard_content
+            DROP COLUMN content_start_date_time;
+
+            ALTER TABLE smart_dashboard_content
+            DROP COLUMN content_end_date_time;
+
+            ALTER TABLE smart_dashboard_content
+                RENAME COLUMN content_start_date_time_no_tz TO content_start_date_time;
+
+            ALTER TABLE smart_dashboard_content
+                RENAME COLUMN content_end_date_time_no_tz TO content_end_date_time;
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_content_columns_and_dashboards_playlists_table" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_dashboard_content
+                ADD COLUMN content_duration NUMERIC(20, 4) NOT NULL DEFAULT 0.0000,
+                ADD COLUMN content_width INTEGER DEFAULT 0,
+                ADD COLUMN content_height INTEGER DEFAULT 0,
+                ADD COLUMN content_size BIGINT DEFAULT 0;
+
+            ALTER TABLE smart_playlists DROP COLUMN dashboard_uuid;
+
+            ALTER TABLE smart_playlists_contents
+                ADD COLUMN updated_by VARCHAR(255),
+                ADD COLUMN updated TIMESTAMP WITH TIME ZONE,
+                ADD COLUMN playlist_content_deleted BOOLEAN NOT NULL DEFAULT false,
+                ADD COLUMN playlist_content_order INTEGER NOT NULL DEFAULT 0,
+                ADD COLUMN playlist_content_repeat INTEGER NOT NULL DEFAULT 0;
+
+            ALTER TABLE smart_content_clients
+                ADD COLUMN updated_by VARCHAR(255),
+                ADD COLUMN updated TIMESTAMP WITH TIME ZONE;
+
+            ALTER TABLE smart_content_groups
+                ADD COLUMN updated_by VARCHAR(255),
+                ADD COLUMN updated TIMESTAMP WITH TIME ZONE;
+
+            UPDATE smart_content_clients SET updated = NOW() WHERE updated IS NULL;
+            UPDATE smart_content_groups SET updated = NOW() WHERE updated IS NULL;
+            UPDATE smart_playlists_contents SET updated = NOW() WHERE updated IS NULL;
+
+            ALTER TABLE smart_content_clients ALTER COLUMN updated SET NOT NULL;
+            ALTER TABLE smart_content_groups ALTER COLUMN updated SET NOT NULL;
+            ALTER TABLE smart_playlists_contents ALTER COLUMN updated SET NOT NULL;
+
+            CREATE TABLE smart_dashboards_playlists (
+                dashboard_playlist_uuid UUID NOT NULL,
+                dashboard_uuid UUID NOT NULL,
+                playlist_uuid UUID NOT NULL,
+                dashboard_playlist_deleted BOOLEAN NOT NULL,
+                created_by VARCHAR(255),
+                updated_by VARCHAR(255),
+                created TIMESTAMP WITH TIME ZONE NOT NULL,
+                updated TIMESTAMP WITH TIME ZONE NOT NULL,
+                PRIMARY KEY (dashboard_playlist_uuid)
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_dashboard_playlist_is_active_column" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_dashboards_playlists
+                ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT FALSE;
+        </sql>
+    </changeSet>
+
+    <changeSet id="update_smart_playlists_columns" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_playlists ADD COLUMN playlist_content_sort TEXT;
+
+            ALTER TABLE smart_playlists_contents ADD COLUMN client_uuid UUID;
+            UPDATE smart_playlists_contents SET client_uuid = '00000000-0000-0000-0000-000000000000';
+            ALTER TABLE smart_playlists_contents ALTER COLUMN client_uuid SET NOT NULL;
+
+            ALTER TABLE smart_playlists_contents DROP COLUMN playlist_content_order;
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_user_uuid_to_smart_dashboards" author="Savoskin">
+        <sql>
+            ALTER TABLE public.smart_dashboards ADD COLUMN dashboard_user_uuid UUID;
+        </sql>
+    </changeSet>
+
+    <changeSet id="deleted_smart_widgets_group" author="paterfamelias@gmail.com">
+        <sql>
+            DROP TABLE IF EXISTS smart_widget_groups_widgets;
+            DROP TABLE IF EXISTS smart_widget_groups;
+        </sql>
+    </changeSet>
+
+    <changeSet id="added_dashboard_uuid_to_widget" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_widgets ADD COLUMN dashboard_uuid UUID;
+            DELETE FROM smart_widgets;
+            ALTER TABLE smart_widgets ALTER COLUMN dashboard_uuid SET NOT NULL;
+
+            ALTER TABLE smart_widgets DROP COLUMN updated;
+            ALTER TABLE smart_widgets DROP COLUMN updated_by;
+        </sql>
+    </changeSet>
+
+    <changeSet id="added_client_uuid_to_user_table" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_users ADD COLUMN client_uuid UUID DEFAULT null;
+        </sql>
+    </changeSet>
+
+    <changeSet id="added_user_avatar_uuid_to_users_table" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_users ADD COLUMN user_avatar_uuid UUID DEFAULT null;
+        </sql>
+    </changeSet>
+
+    <changeSet id="chenged_user_name_length" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE public.smart_users ALTER COLUMN user_name TYPE character varying(250);
+        </sql>
+    </changeSet>
+
+    <changeSet id="added_partner_client_table" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_content_clients
+            ADD COLUMN content_client_partner BOOLEAN NOT NULL DEFAULT false;
+        </sql>
+    </changeSet>
+
+    <changeSet id="added_new_email_col_to_token_table" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_reset_password_tokens
+            ADD COLUMN new_email VARCHAR(512) DEFAULT NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="added_sizes_props_for_dashboard" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_dashboards
+            ADD COLUMN dashboard_width INTEGER NOT NULL DEFAULT 0;
+
+            ALTER TABLE smart_dashboards
+            ADD COLUMN dashboard_height INTEGER NOT NULL DEFAULT 0;
+        </sql>
+    </changeSet>
+
+    <changeSet id="added_smart_solution" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_solutions (
+                id UUID PRIMARY KEY,
+                solution_name VARCHAR(255) NOT NULL,
+                solution_width INT NOT NULL,
+                solution_height INT NOT NULL,
+                deleted BOOLEAN NOT NULL DEFAULT FALSE,
+                created_by VARCHAR(255),
+                updated_by VARCHAR(255) NOT NULL,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+
+            CREATE TABLE smart_screens (
+              id UUID PRIMARY KEY,
+              screen_position_x DOUBLE PRECISION NOT NULL,
+              screen_position_y DOUBLE PRECISION NOT NULL,
+              screen_width INT NOT NULL,
+              screen_height INT NOT NULL,
+              deleted BOOLEAN NOT NULL DEFAULT FALSE,
+              created_by VARCHAR(255),
+              updated_by VARCHAR(255),
+              solution_id UUID,
+              created timestamp with time zone NOT NULL,
+              updated timestamp with time zone NOT NULL,
+              FOREIGN KEY (solution_id) REFERENCES smart_solutions(id)
+            );
+
+            CREATE TABLE smart_screen_items (
+               id UUID PRIMARY KEY,
+               content_uuid UUID NOT NULL,
+               screen_item_order INT NOT NULL,
+               start_date DATE NOT NULL,
+               end_date DATE NOT NULL,
+               deleted BOOLEAN NOT NULL DEFAULT FALSE,
+               created_by VARCHAR(255),
+               updated_by VARCHAR(255),
+               screen_id UUID,
+               created timestamp with time zone NOT NULL,
+               updated timestamp with time zone NOT NULL,
+               FOREIGN KEY (screen_id) REFERENCES smart_screens(id)
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="added_published_solutions" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_published_solutions (
+                id UUID PRIMARY KEY NOT NULL,
+                solution_uuid UUID NOT NULL,
+                dashboard_uuid UUID NOT NULL,
+                published_solution_width INT NOT NULL,
+                published_solution_height INT NOT NULL,
+                created_by VARCHAR(255),
+                updated_by VARCHAR(255),
+                deleted BOOLEAN NOT NULL DEFAULT FALSE,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+            CREATE TABLE smart_published_screens (
+                id UUID PRIMARY KEY NOT NULL,
+                published_screen_position_x DOUBLE PRECISION NOT NULL,
+                published_screen_position_y DOUBLE PRECISION NOT NULL,
+                published_screen_width INT NOT NULL,
+                published_screen_height INT NOT NULL,
+                deleted BOOLEAN NOT NULL DEFAULT FALSE,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL,
+                published_solution_id UUID,
+                FOREIGN KEY (published_solution_id) REFERENCES smart_published_solutions(id)
+            );
+            CREATE TABLE smart_published_screen_items (
+                id UUID PRIMARY KEY NOT NULL,
+                content_uuid UUID NOT NULL,
+                file_uuid UUID NOT NULL,
+                start_date DATE NOT NULL,
+                end_date DATE NOT NULL,
+                deleted BOOLEAN NOT NULL DEFAULT FALSE,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL,
+                published_screen_id UUID,
+                FOREIGN KEY (published_screen_id) REFERENCES smart_published_screens(id)
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="updated_dashboard_logs" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_dashboard_logs ADD COLUMN content_uuid UUID;
+            ALTER TABLE smart_dashboard_logs ADD COLUMN log_content_show_date DATE;
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_flight_departures_table" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_flights_departures (
+               id UUID PRIMARY KEY NOT NULL,
+               flights_departure_ru JSONB,
+               flights_departure_en JSONB,
+               flights_departure_kg JSONB,
+               flights_departure_ru_hash TEXT,
+               flights_departure_en_hash TEXT,
+               flights_departure_kg_hash TEXT,
+               created timestamp with time zone NOT NULL,
+               updated timestamp with time zone NOT NULL
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_smart_flights_arrivals_table" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_flights_arrivals (
+              id UUID PRIMARY KEY NOT NULL,
+              flights_arrival_ru JSONB,
+              flights_arrival_en JSONB,
+              flights_arrival_kg JSONB,
+              flights_arrival_ru_hash TEXT,
+              flights_arrival_en_hash TEXT,
+              flights_arrival_kg_hash TEXT,
+              created timestamp with time zone NOT NULL,
+              updated timestamp with time zone NOT NULL
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_client_uuid_playlist_table" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_playlists ADD COLUMN client_uuid UUID DEFAULT NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_index_idx_smart_dashboard_logs" author="Savoskin">
+        <sql>
+            CREATE INDEX idx_smart_dashboard_logs ON smart_dashboard_logs (dashboard_uuid, log_created);
+        </sql>
+    </changeSet>
+
+    <changeSet id="drop_published_solution_tables" author="paterfamelias@gmail.com">
+        <sql>
+            DROP TABLE IF EXISTS smart_published_screen_items CASCADE;
+            DROP TABLE IF EXISTS smart_published_screens CASCADE;
+            DROP TABLE IF EXISTS smart_published_solutions CASCADE;
+        </sql>
+    </changeSet>
+
+    <changeSet id="drop_solution_tables" author="paterfamelias@gmail.com">
+        <sql>
+            DROP TABLE IF EXISTS smart_screen_items CASCADE;
+            DROP TABLE IF EXISTS smart_screens CASCADE;
+            DROP TABLE IF EXISTS smart_solutions CASCADE;
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_solutions_tables" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_solutions (
+                solution_uuid UUID PRIMARY KEY NOT NULL,
+                solution_code character varying(255) NOT NULL,
+                solution_name character varying(255) NOT NULL,
+                solution_width integer NOT NULL,
+                solution_height integer NOT NULL,
+                solution_payload JSONB,
+                solution_deleted boolean NOT NULL,
+                created_by character varying(255) NOT NULL,
+                updated_by character varying(255) NOT NULL,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+            CREATE TABLE smart_solution_screens (
+                screen_uuid UUID PRIMARY KEY NOT NULL,
+                solution_uuid UUID NOT NULL,
+                playlist_uuid UUID NOT NULL,
+                screen_name character varying(255),
+                screen_x integer NOT NULL,
+                screen_y integer NOT NULL,
+                screen_width integer NOT NULL,
+                screen_height integer NOT NULL,
+                screen_payload JSONB,
+                screen_deleted boolean NOT NULL,
+                created_by character varying(255) NOT NULL,
+                updated_by character varying(255) NOT NULL,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+            CREATE TABLE smart_screen_widgets (
+                screen_widget_uuid UUID PRIMARY KEY NOT NULL,
+                screen_uuid UUID NOT NULL,
+                widget_code character varying(255) NOT NULL,
+                widget_payload JSONB,
+                created_by character varying(255) NOT NULL,
+                updated_by character varying(255) NOT NULL,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+            CREATE TABLE smart_solution_drafts (
+                solution_draft_uuid UUID PRIMARY KEY NOT NULL,
+                solution_uuid UUID,
+                solution_draft_code character varying(255) NOT NULL,
+                solution_draft_name character varying(255) NOT NULL,
+                solution_draft_width integer NOT NULL,
+                solution_draft_height integer NOT NULL,
+                solution_draft_payload JSONB,
+                solution_draft_version integer NOT NULL,
+                solution_draft_is_current boolean NOT NULL,
+                solution_draft_deleted boolean NOT NULL,
+                created_by character varying(255) NOT NULL,
+                updated_by character varying(255) NOT NULL,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+            CREATE TABLE smart_screen_drafts (
+                screen_draft_uuid UUID PRIMARY KEY NOT NULL,
+                solution_draft_uuid UUID NOT NULL,
+                playlist_uuid UUID NOT NULL,
+                screen_draft_name character varying(255),
+                screen_draft_x integer NOT NULL,
+                screen_draft_y integer NOT NULL,
+                screen_draft_width integer NOT NULL,
+                screen_draft_height integer NOT NULL,
+                screen_draft_payload JSONB,
+                screen_draft_deleted boolean NOT NULL,
+                created_by character varying(255) NOT NULL,
+                updated_by character varying(255) NOT NULL,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+            CREATE TABLE smart_widget_drafts (
+                screen_widget_uuid UUID PRIMARY KEY NOT NULL,
+                screen_draft_uuid UUID NOT NULL,
+                widget_code character varying(255) NOT NULL,
+                widget_payload JSONB,
+                created_by character varying(255) NOT NULL,
+                updated_by character varying(255) NOT NULL,
+                created timestamp with time zone NOT NULL,
+                updated timestamp with time zone NOT NULL
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="drop_not_null_playlist_uuid_in_smart_screen_drafts" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE smart_screen_drafts
+                ALTER COLUMN playlist_uuid DROP NOT NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_published_solution_column_dashboard_table" author="paterfamelias@gmail.com">
+        <sql>
+            ALTER TABLE public.smart_dashboards
+                ADD COLUMN solution_uuid UUID DEFAULT NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_schedule_mode_tables" author="paterfamelias@gmail.com">
+        <sql>
+            CREATE TABLE smart_dashboard_schedules (
+               dashboard_schedule_uuid UUID PRIMARY KEY NOT NULL,
+               dashboard_schedule_name character varying(255) NOT NULL,
+               created_by character varying(255) NOT NULL,
+               updated_by character varying(255) NOT NULL,
+               created timestamp with time zone NOT NULL,
+               updated timestamp with time zone NOT NULL
+            );
+            CREATE TABLE smart_schedule_modes (
+               schedule_mode_uuid UUID PRIMARY KEY NOT NULL,
+               dashboard_schedule_uuid UUID NOT NULL,
+               schedule_mode_value integer NOT NULL,
+               start_time TIME NOT NULL,
+               end_time TIME NOT NULL,
+               created_by character varying(255) NOT NULL,
+               updated_by character varying(255) NOT NULL,
+               created timestamp with time zone NOT NULL,
+               updated timestamp with time zone NOT NULL
+            );
+            ALTER TABLE public.smart_dashboards
+                ADD COLUMN dashboard_schedule_uuid UUID DEFAULT NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="insert_default_schedule_fixed_uuid" author="paterfamelias@gmail.com">
+        <sql>
+            INSERT INTO smart_dashboard_schedules (
+                dashboard_schedule_uuid,
+                dashboard_schedule_name,
+                created_by,
+                updated_by,
+                created,
+                updated
+            ) VALUES (
+                 'd6b7c1e4-5a48-4a67-bb9e-9d05c2bff001',
+                 'Blackout',
+                 'system',
+                 'system',
+                 NOW(),
+                 NOW()
+            );
+
+            INSERT INTO smart_schedule_modes (
+                schedule_mode_uuid,
+                dashboard_schedule_uuid,
+                schedule_mode_value,
+                start_time,
+                end_time,
+                created_by,
+                updated_by,
+                created,
+                updated
+            ) VALUES (
+                 'a3f21c8b-cc48-4d8f-b534-cc3add8f1001',
+                 'd6b7c1e4-5a48-4a67-bb9e-9d05c2bff001',
+                 0,
+                 '00:00',
+                 '06:00',
+                 'system',
+                 'system',
+                 NOW(),
+                 NOW()
+            );
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

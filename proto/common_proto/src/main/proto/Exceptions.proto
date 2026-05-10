@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package proto;
+
+option java_multiple_files = true;
+option java_package = "ru.smart.common.grpc.gen";
+
+import "google/protobuf/any.proto";
+
+message SmartExceptionMsg {
+    string message = 1;
+    repeated string servicePathNames = 2;
+    CauseInfoMsg cause = 3;
+    repeated FieldValidationDetailMsg validationMessages = 4;
+    string validationExceptionType = 5;
+    SmartExceptionType type = 6;
+}
+
+enum SmartExceptionType {
+    VALIDATION = 0;
+    INTERNAL_ERROR = 1;
+    CONNECTION = 2;
+    NOT_FOUND = 3;
+    FORBIDDEN = 4;
+    UNAUTHORIZED = 5;
+    BAD_REQUEST = 6;
+    LOCKED = 7;
+    SQL = 8;
+}
+
+message CauseInfoMsg {
+    string exceptionClassName = 1;
+    string message = 2;
+    repeated string stackTrace = 3;
+    CauseInfoMsg outerCause = 4;
+}
+
+message FieldValidationDetailMsg {
+    string fieldName = 1;
+    string message = 2;
+}

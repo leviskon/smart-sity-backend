@@ -1,0 +1,12 @@
+Configuration:
+  Appenders:
+    Console:
+      PatternLayout:
+        pattern: '%d{yyyy--MMM-dd HH__mm:ss a} trace[%X{parentId},%X{traceId},%X{spanId}] [%t] %-5level %logger{36} - %msg%n'
+      name: Console
+      target: SYSTEM_OUT
+  Loggers:
+    Root:
+      AppenderRef:
+        - ref: Console
+      level: INFO

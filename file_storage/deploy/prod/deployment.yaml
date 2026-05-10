@@ -1,0 +1,118 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: mobile-filestorage-app-prod
+  name: mobile-filestorage-app-prod
+  namespace: mobile
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mobile-filestorage-app-prod
+  template:
+    metadata:
+      annotations:
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8008"
+      labels:
+        app: mobile-filestorage-app-prod
+      name: mobile-filestorage-app-prod
+    spec:
+      containers:
+        - name: mobile-filestorage-app-prod
+          image: 0.0.0.0:5000/mobile/filestorageprod
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8018
+              protocol: TCP
+            - name: grpc
+              containerPort: 6556
+              protocol: TCP
+            - name: debug
+              containerPort: 5005
+              protocol: TCP
+          volumeMounts:
+            - mountPath: "/config"
+              name: application-config
+              readOnly: true
+          env:
+            - name: spring.config.location
+              value: /config/application.yml
+            - name: TZ
+              value: Europe/Moscow
+            - name: ACCESS_KEY_S3
+              valueFrom:
+                secretKeyRef:
+                  name: mobile-sms-secret
+                  key: access_key_s3
+            - name: SECRET_KEY_S3
+              valueFrom:
+                secretKeyRef:
+                  name: mobile-sms-secret
+                  key: secret_key_s3
+            - name: SECRET_PASSWORD_DB
+              valueFrom:
+                secretKeyRef:
+                  name: mobile-sms-secret
+                  key: password_db
+          resources:
+            limits:
+              cpu: 500m
+              memory: 1024Mi
+            requests:
+              cpu: 200m
+              memory: 1024Mi
+      volumes:
+        - name: application-config
+          configMap:
+            name: mobile-filestorage-app-conf-prod
+            items:
+                - key: application.yml
+                  path: application.yml
+        - secret:
+            secretName: mobile-sms-secret
+          name: mobile-sms-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    visualize: "true"
+  name: mobile-filestorage-app-service-prod
+  namespace: mobile
+spec:
+  selector:
+    app: mobile-filestorage-app-prod
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8018
+      targetPort: 8018
+    - name: grpc
+      protocol: TCP
+      port: 6556
+      targetPort: 6556
+  type: ClusterIP
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mobile-filestorage-app-service-lb-prod
+  namespace: mobile
+spec:
+  selector:
+    app: mobile-filestorage-app-prod
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8018
+      targetPort: 8018
+    - name: grpc
+      protocol: TCP
+      port: 6556
+      targetPort: 6556
+  type: LoadBalancer

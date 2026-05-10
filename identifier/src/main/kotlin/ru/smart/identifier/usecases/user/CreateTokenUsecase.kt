@@ -1,0 +1,33 @@
+package ru.smart.identifier.usecases.user
+
+import org.springframework.stereotype.Service
+import org.springframework.util.DigestUtils
+import ru.smart.common.SmartException
+import ru.smart.identifier.dataproviders.postgres.entities.ResetPasswordToken
+import java.sql.Timestamp
+import java.util.*
+
+/**
+ * �������� ������ ������������ �� email
+ * @date 22.06.2022
+ * @author Savoskin
+ */
+@Service
+class CreateTokenUsecase {
+
+    @Throws(SmartException::class)
+    fun execute(email: String): ResetPasswordToken {
+        val dateTime = Date()
+        val resetToken = ResetPasswordToken(
+            token = DigestUtils.md5DigestAsHex((email + dateTime).byteInputStream()).uppercase(),
+            isExpired = false,
+            userEmail = email,
+            userPhone = null,
+            userSms = null,
+            expiredAt = Timestamp(dateTime.time + 86400000)
+        )
+        resetToken.created = Timestamp(dateTime.time)
+        resetToken.updated = Timestamp(dateTime.time)
+        return resetToken
+    }
+}

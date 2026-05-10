@@ -1,0 +1,11 @@
+package ru.smart.executor.dataproviders.postgres.repository
+
+import org.springframework.data.repository.CrudRepository
+import ru.smart.executor.dataproviders.postgres.entities.SmartWeather
+import java.util.UUID
+
+interface WeatherRepository : CrudRepository<SmartWeather, UUID> {
+
+    fun findTop32ByOrderByCreatedDesc(): List<SmartWeather>
+
+}

@@ -1,0 +1,109 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: executor-app-conf-dev
+  namespace: smart
+data:
+  application.yml: |-
+    mobile:
+      service-name: executor-dev
+      swagger-enable: true
+      url_path_prefix: "executor"
+      show-debug-messages: false
+      jwt:
+        token-sign-key: "5xWrl9TJ7B6O7hLPhyGsLR0jUuablwjt"
+        token-exp-seconds: 600000
+        refresh-exp-days: 365
+
+    #http *********************
+    server:
+      port: 8018
+      additional-http-port: 17020
+      additional-https-port: 17021
+    ssl:
+      key-store: "/var/lib/jenkins/workspace/Backend_Executor_develop/executor/src/main/resources/keystore.p12"
+      key-store-password: "password"
+      key-alias: "myalias"
+      key-store-type: "PKCS12"
+    #grpc *******************
+    grpc:
+      enableReflection: true
+      port: 6556
+      file-storage-host: filestorage-app-service-dev.mobile.svc.cluster.local
+      file-storage-port: 6556    
+      worker-pool:
+        is-enabled:  false
+        min-threads: 4
+        max-threads: 4
+        queue-size:  200    
+
+    #db *******************
+    spring:
+      datasource:
+        url: "jdbc:postgresql://172.17.0.2:5432/executor"
+        username: "postgres"
+        password: "${SECRET_PASSWORD_DB}"
+        driver-class-name: "org.postgresql.Driver"
+      jpa:
+        show-sql: false
+        hibernate.ddl-auto: "none"
+        properties:
+          hibernate:
+            jdbc.lob.non_contextual_creation: true
+            dialect: "org.hibernate.dialect.PostgreSQLDialect"
+        hibernate:
+          naming:
+            implicit-strategy: "org.hibernate.boot.model.naming.ImplicitNamingStrategyLegacyHbmImpl"
+            physical-strategy: "org.springframework.boot.orm.jpa.hibernate.SpringPhysicalNamingStrategy"
+      main:
+        banner-mode: "off"
+      sleuth:
+        sampler:
+          probability: 1.0
+      liquibase:
+        change-log: classpath:/db/db.changelog-master.xml
+        enabled: true
+      ## MULTIPART (MultipartProperties)
+      servlet:
+        multipart:
+          # Enable multipart uploads
+          enabled: true
+          # Threshold after which files are written to disk.
+          file-size-threshold: 2KB
+          # Max file size.
+          max-file-size: 100MB
+          # Max Request Size
+          max-request-size: 110MB
+    #monitoring *******************
+    logging:
+      config: classpath:log/log4j2.yml
+      level:
+        org.hibernate.SQL: info
+        org.hibernate.type.descriptor.sql: info
+
+    management:
+      endpoints:
+        web:
+          exposure:
+            include: ["health", "alive-endpoint", "wakeup-endpoint", "prometheus"]
+      metrics:
+        export:
+          prometheus:
+            enabled: true
+        distribution:
+          percentiles-histogram:
+            "[http.server.requests]": true
+
+    #mail ********************
+    mail:
+      host: smtp.mail.ru
+      port: 465
+      email: "${SECRET_EMAIL}"
+      password: "${SECRET_PASSWORD}"    
+    #sms ********************
+    sms:
+      host: https://ssl.bs00.ru
+      email: "${SECRET_EMAIL}"
+      password: "${SECRET_PASSWORD}"
+      sender: "SMART"

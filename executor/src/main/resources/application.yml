@@ -1,0 +1,172 @@
+#default config value
+appsettings:
+  server:
+    port: 16020
+    additional-https-port: 16021
+  ssl:
+    key-store: "${KEY_STORE}"
+    key-store-password: "${KEY_STORE_PASSWORD}"
+    key-alias: "${KEY_ALIAS}"
+    key-store-type: "${KEY_STORE_TYPE}"
+  postgres:
+    url: "jdbc:postgresql://${IP_ADDRESS_DB}/smart_executor_prod"
+    username: "${DB_USERNAME}"
+    password: "${SECRET_PASSWORD_DB}"
+  grpc:
+    port: 5502
+    file-storage-host: localhost
+    file-storage-port: 5504
+    content-storage-host: localhost
+    content-storage-port: 5503
+  currency:
+    api:
+      base-url: https://data.fx.kg/api/v1
+      bearer-token: ${SECRET_TOKEN_CURRENCY_API}
+    cron: "0 0 0/1 * * ?"
+  weather:
+    cron: "0 0 0/1 * * ?"
+    open-weather-map-api:
+      base-url: https://api.openweathermap.org/data
+      api-key: ${SECRET_KEY_OPEN_WEATHER_MAP_API}
+      city: Bishkek
+      units: metric
+      lang: ru
+      api-version: 2.5
+      request-type: forecast
+      number-of-timestamp: 32
+  airport:
+    base-url: http://212.112.120.220/csp/adp/json
+    arrivals:
+      cron: "0 * * * * ?"
+    departures:
+      cron: "0 * * * * ?"
+  dashboard:
+    board-check-interval: "0 */10 * * * *"
+    inactivity-threshold: "10" # minutes
+
+mobile:
+  service-name: executor
+  swagger-enable: true
+  url_path_prefix: "executor"
+  show-debug-messages: false
+  jwt:
+    token-sign-key: "5xWrl9TJ7B6O7hLPhyGsLR0jUuablwjt"
+    token-exp-seconds: 360
+    refresh-exp-days: 365
+
+#http *********************
+server:
+  port: ${appsettings.server.port}
+#grpc *******************
+grpc:
+  enableReflection: true
+  port: "${appsettings.grpc.port}"
+  file-storage-host: "${appsettings.grpc.file-storage-host}"
+  file-storage-port: "${appsettings.grpc.file-storage-port}"
+  worker-pool:
+    is-enabled:  false
+    min-threads: 4
+    max-threads: 4
+    queue-size:  200
+
+#db *******************
+
+spring:
+  datasource:
+    url: ${appsettings.postgres.url}
+    username: ${appsettings.postgres.username}
+    password: ${appsettings.postgres.password}
+    driver-class-name: "org.postgresql.Driver"
+  jpa:
+    show-sql: false
+    hibernate.ddl-auto: "none"
+    properties:
+      hibernate:
+        jdbc.lob.non_contextual_creation: true
+        jdbc.batch_size: 50
+        order_inserts: true
+        order_updates: true
+        batch_versioned_data: true
+        dialect: "org.hibernate.dialect.PostgreSQLDialect"
+    hibernate:
+      naming:
+        implicit-strategy: "org.hibernate.boot.model.naming.ImplicitNamingStrategyLegacyHbmImpl"
+        physical-strategy: "org.springframework.boot.orm.jpa.hibernate.SpringPhysicalNamingStrategy"
+  main:
+    banner-mode: "off"
+  sleuth:
+    sampler:
+      probability: 1.0
+  liquibase:
+    change-log: classpath:/db/db.changelog-master.xml
+    enabled: true
+
+  ## MULTIPART (MultipartProperties)
+  servlet:
+    multipart:
+      # Enable multipart uploads
+      enabled: true
+      # Threshold after which files are written to disk.
+      file-size-threshold: 2KB
+      # Max file size.
+      max-file-size: 100MB
+      # Max Request Size
+      max-request-size: 110MB
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+
+#monitoring *******************
+logging:
+  config: classpath:log/log4j2-local.yml
+  level:
+    org.hibernate.SQL: info
+    org.hibernate.type.descriptor.sql: info
+    org.springdoc: DEBUG
+  endpoints:
+    web:
+      exposure:
+        include: ["health", "alive-endpoint", "wakeup-endpoint", "prometheus"]
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+
+#mail ********************
+mail:
+  host: smtp.gmail.com
+  port: 465
+  email: "${SECRET_EMAIL}"
+  password: "${SECRET_PASSWORD}"
+
+#sms ********************
+sms:
+  host: https://ssl.bs00.ru
+  email: ${SECRET_EMAIL}
+  password: ${SECRET_PASSWORD}
+  sender: "SMART"
+
+
+---
+spring:
+  profiles: prod
+
+appsettings:
+  server:
+    port: 8192
+  postgres:
+    url: "jdbc:postgresql://${IP_ADDRESS_DB}/smart_executor_prod"
+    username: "${DB_USERNAME}"
+    password: "${SECRET_PASSWORD_DB}"
+  grpc:
+    port: 6512
+    file-storage-host: localhost
+    file-storage-port: 6514

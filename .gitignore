@@ -1,0 +1,16 @@
+/.idea/
+/gen/
+/target/
+/out/
+/quote_storage/src/main/resources/db/changelog/settings/
+
+# Gradle
+.gradle
+**/build
+**/out
+
+# Proto
+**/gen
+
+/identifier/src/main/resources/db/admin/
+/notificator/src/main/resources/firebase/

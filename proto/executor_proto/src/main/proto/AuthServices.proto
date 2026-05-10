@@ -1,0 +1,82 @@
+syntax = "proto3";
+import "google/protobuf/empty.proto";
+package proto.executor.auth;
+
+option java_multiple_files = true;
+option java_package = "ru.smart.executor.grpc.gen";
+
+import "CommonTypes.proto";
+
+message AuthUserRequest {
+    string grant_type = 1;
+    string username = 2;
+    string password = 3;
+}
+
+message AuthMobileDeviceRequest {
+    string grant_type = 1;
+    string appUUID = 2;
+    string token = 3;
+}
+
+message AuthUserRefreshTokenRequest {
+    string grant_type = 1;
+    string refresh_token = 2;
+}
+
+message AuthMobileDeviceRefreshTokenRequest {
+    string grant_type = 1;
+    string refresh_token = 2;
+}
+
+message LogoutRequest {
+    string refresh_token = 1;
+}
+
+message LogoutResponse {
+    bool success = 1;
+}
+
+message AuthUserTokenRequest {
+    string access_token = 1;
+}
+
+message AuthUserResponse {
+    string accessToken = 1;
+    string refreshToken = 2;
+    string tokenType = 3;
+    int32 expiresSeconds = 4;
+    string userUUID = 5;
+}
+
+message RolePermissions {
+    repeated string permission = 1;
+}
+
+message ResetPasswordRequest {
+    string email = 1;
+}
+
+message ChangePasswordByTokenRequest {
+    string password = 1;
+    string token = 2;
+}
+
+
+message RemindUsernameByEmailRequest {
+    string email = 1;
+}
+
+message AccessCodeMsg {
+    string code = 1;
+}
+
+service AuthService {
+    rpc authAsUser (proto.common.types.UuidRequestMsg) returns (AuthUserResponse);
+    rpc authUser (AuthUserRequest) returns (AuthUserResponse);
+    rpc authUserRefreshToken (AuthUserRefreshTokenRequest) returns (AuthUserResponse);
+    rpc logout (LogoutRequest) returns (LogoutResponse);
+    rpc resetPassword (ResetPasswordRequest) returns (google.protobuf.Empty);
+    rpc changePasswordAfterReset (ChangePasswordByTokenRequest) returns (proto.common.types.UserResponseMsg);
+    rpc remindUsernameByEmail (RemindUsernameByEmailRequest) returns (google.protobuf.Empty);
+}
